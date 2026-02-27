@@ -1,66 +1,132 @@
 #include <windows.h>
+#include <stdio.h>
+#include <string.h>
 
-/* This is where all the input to the window goes to */
-LRESULT CALLBACK WndProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam) {
-	switch(Message) {
-		
-		/* Upon destruction, tell the main thread to stop */
-		case WM_DESTROY: {
-			PostQuitMessage(0);
-			break;
-		}
-		
-		/* All other messages (a lot of them) are processed using default procedures */
-		default:
-			return DefWindowProc(hwnd, Message, wParam, lParam);
-	}
-	return 0;
+HWND hEdit1, hEdit2;
+
+LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+
+    switch(msg) {
+
+        case WM_CREATE:
+            CreateWindow("STATIC", "Please input two numbers",
+                WS_VISIBLE | WS_CHILD,
+                40, 20, 170, 20,
+                hwnd, NULL, NULL, NULL);
+
+            hEdit1 = CreateWindow("EDIT", "",
+                WS_VISIBLE | WS_CHILD | WS_BORDER,
+                60, 50, 120, 25,
+                hwnd, NULL, NULL, NULL);
+
+            hEdit2 = CreateWindow("EDIT", "",
+                WS_VISIBLE | WS_CHILD | WS_BORDER,
+                60, 80, 120, 25,
+                hwnd, NULL, NULL, NULL);
+
+            CreateWindow("BUTTON", "+",
+                WS_VISIBLE | WS_CHILD,
+                40, 120, 40, 30,
+                hwnd, (HMENU)1, NULL, NULL);
+
+            CreateWindow("BUTTON", "-",
+                WS_VISIBLE | WS_CHILD,
+                85, 120, 40, 30,
+                hwnd, (HMENU)2, NULL, NULL);
+
+            CreateWindow("BUTTON", "*",
+                WS_VISIBLE | WS_CHILD,
+                130, 120, 40, 30,
+                hwnd, (HMENU)3, NULL, NULL);
+
+            CreateWindow("BUTTON", "/",
+                WS_VISIBLE | WS_CHILD,
+                175, 120, 40, 30,
+                hwnd, (HMENU)4, NULL, NULL);
+            break;
+
+        case WM_COMMAND:
+        {
+            if (HIWORD(wParam) != BN_CLICKED)
+                break;
+
+            int buttonID = LOWORD(wParam);
+            if (buttonID < 1 || buttonID > 4)
+                break;
+
+            char num1[100], num2[100], result[100];
+            double x, y, ans = 0;
+
+            GetWindowText(hEdit1, num1, 100);
+            GetWindowText(hEdit2, num2, 100);
+
+            if (num1[0] == '\0' || num2[0] == '\0') {
+                MessageBox(hwnd, "Please input both numbers", "Error", MB_OK);
+                return 0;
+            }
+
+            x = atof(num1);
+            y = atof(num2);
+
+            switch(buttonID) {
+                case 1: ans = x + y; break;
+                case 2: ans = x - y; break;
+                case 3: ans = x * y; break;
+                case 4:
+                    if (y == 0) {
+                        MessageBox(hwnd, "Cannot divide by zero", "Error", MB_OK);
+                        return 0;
+                    }
+                    ans = x / y;
+                    break;
+            }
+
+            sprintf(result, "%.2f", ans);
+            MessageBox(hwnd, result, "Result", MB_OK);
+        }
+        break;
+
+        case WM_DESTROY:
+            PostQuitMessage(0);
+            break;
+
+        default:
+            return DefWindowProc(hwnd, msg, wParam, lParam);
+    }
+    return 0;
 }
 
-/* The 'main' function of Win32 GUI programs: this is where execution starts */
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
-	WNDCLASSEX wc; /* A properties struct of our window */
-	HWND hwnd; /* A 'HANDLE', hence the H, or a pointer to our window */
-	MSG msg; /* A temporary location for all messages */
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE,
+                   LPSTR, int) {
 
-	/* zero out the struct and set the stuff we want to modify */
-	memset(&wc,0,sizeof(wc));
-	wc.cbSize	 = sizeof(WNDCLASSEX);
-	wc.lpfnWndProc	 = WndProc; /* This is where we will send messages to */
-	wc.hInstance	 = hInstance;
-	wc.hCursor	 = LoadCursor(NULL, IDC_ARROW);
-	
-	/* White, COLOR_WINDOW is just a #define for a system color, try Ctrl+Clicking it */
-	wc.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);
-	wc.lpszClassName = "WindowClass";
-	wc.hIcon	 = LoadIcon(NULL, IDI_APPLICATION); /* Load a standard icon */
-	wc.hIconSm	 = LoadIcon(NULL, IDI_APPLICATION); /* use the name "A" to use the project icon */
+    WNDCLASSEX wc = {0};
+    HWND hwnd;
+    MSG msg;
 
-	if(!RegisterClassEx(&wc)) {
-		MessageBox(NULL, "Window Registration Failed!","Error!",MB_ICONEXCLAMATION|MB_OK);
-		return 0;
-	}
+    wc.cbSize = sizeof(WNDCLASSEX);
+    wc.lpfnWndProc = WndProc;
+    wc.hInstance = hInstance;
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = CreateSolidBrush(RGB(200, 0, 100));
+    wc.lpszClassName = "CalculatorClass";
 
-	hwnd = CreateWindowEx(WS_EX_CLIENTEDGE,"WindowClass","Caption",WS_VISIBLE|WS_OVERLAPPEDWINDOW,
-		CW_USEDEFAULT, /* x */
-		CW_USEDEFAULT, /* y */
-		640, /* width */
-		480, /* height */
-		NULL,NULL,hInstance,NULL);
+    RegisterClassEx(&wc);
 
-	if(hwnd == NULL) {
-		MessageBox(NULL, "Window Creation Failed!","Error!",MB_ICONEXCLAMATION|MB_OK);
-		return 0;
-	}
+    hwnd = CreateWindowEx(
+        0,
+        "CalculatorClass",
+        "My Calculator",
+        WS_VISIBLE | WS_OVERLAPPED | WS_SYSMENU | WS_MINIMIZEBOX,
+        CW_USEDEFAULT,
+        CW_USEDEFAULT,
+        250,
+        200,
+        NULL, NULL, hInstance, NULL);
 
-	/*
-		This is the heart of our program where all input is processed and 
-		sent to WndProc. Note that GetMessage blocks code flow until it receives something, so
-		this loop will not produce unreasonably high CPU usage
-	*/
-	while(GetMessage(&msg, NULL, 0, 0) > 0) { /* If no error is received... */
-		TranslateMessage(&msg); /* Translate key codes to chars if present */
-		DispatchMessage(&msg); /* Send it to WndProc */
-	}
-	return msg.wParam;
+    while(GetMessage(&msg, NULL, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+
+    return msg.wParam;
 }
